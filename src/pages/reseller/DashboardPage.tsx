@@ -1,5 +1,6 @@
 // ─── pages/reseller/DashboardPage.tsx ─────────────────────────────────────────
-import type { FC } from "react";
+import { FC } from "react";
+import { useNavigate } from "react-router-dom";
 import { StatCard, PageHeader, EmptyState } from "../../components/Layout";
 import { Table, Tr, Td }                   from "../../components/Table";
 import { Btn }                             from "../../components/Btn";
@@ -15,6 +16,7 @@ interface DashboardPageProps {
 }
 
 export const DashboardPage: FC<DashboardPageProps> = ({ user, shopProducts, orders, walletEntries }) => {
+  const navigate     = useNavigate();
   const myOrders     = orders.filter(o => o.resellerId === user.id);
   const totalProfit  = walletEntries.filter(w => myOrders.some(o => o.id === w.orderId)).reduce((s, w) => s + w.profit, 0);
   const totalSale    = myOrders.filter(o => ["shipped","completed"].includes(o.status)).reduce((s, o) => s + o.totalSale, 0);
@@ -25,12 +27,16 @@ export const DashboardPage: FC<DashboardPageProps> = ({ user, shopProducts, orde
     <div>
       <PageHeader title="Dashboard" subtitle={`URL: /reseller/dashboard — ยินดีต้อนรับ, ${user.name}`} />
 
-      {/* Shop link */}
+      {/* Shop link card */}
       <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 10, padding: "16px 20px", marginBottom: 20, display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
         <div style={{ flex: 1 }}>
           <div style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".07em", ...F, marginBottom: 4 }}>ลิงก์ร้านของคุณ</div>
           <div style={{ color: T.accent, fontSize: 15, fontWeight: 700, ...F }}>{shopUrl}</div>
         </div>
+        {/* ปุ่มเข้าร้าน */}
+        <Btn variant="primary" icon="🌐" onClick={() => navigate(shopUrl)}>
+          เข้าดูหน้าร้าน
+        </Btn>
         <Btn variant="info" icon="📋" onClick={() => navigator.clipboard?.writeText(window.location.origin + shopUrl)}>
           คัดลอกลิงก์
         </Btn>
