@@ -1,5 +1,5 @@
-// ─── App.tsx ──────────────────────────────────────────────────────────────────
-import { useState, KeyboardEvent, createContext, useContext, ReactNode } from "react";
+import { useState, useEffect, createContext, useContext } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
 
 import { AdminSidebar }    from "./components/admin/AdminSidebar";
@@ -28,6 +28,7 @@ import { TrackOrderPage } from "./pages/customer/TrackOrderPage";
 import { Alert }   from "./components/Alert";
 import { initProducts, initResellers, initShopProducts, initOrders, initWalletEntries } from "./data/mockData";
 import { T, F }    from "./styles/tokens";
+import { useIsMobile } from "./hooks/useMediaQuery";
 import type { AdminUser, ResellerUser, AdminPageId, ResellerPageId, Product, ShopProduct, Order, WalletEntry, AlertType } from "./types";
 
 // ════════════════════════════════════════════════════════════
@@ -73,7 +74,11 @@ const AdminLayout = ({ children }: { children: ReactNode }) => {
   const { resellers, logout } = useAuth();
   const navigate  = useNavigate();
   const location  = useLocation();
+  const isMobile  = useIsMobile();
   const [collapsed, setCollapsed] = useState(false);
+
+  // Auto-collapse on mobile
+  useEffect(() => { if (isMobile) setCollapsed(true); }, [isMobile]);
 
   const pageMap: Record<string, AdminPageId> = {
     "/admin/dashboard": "dashboard",
@@ -82,11 +87,13 @@ const AdminLayout = ({ children }: { children: ReactNode }) => {
     "/admin/orders":    "orders",
   };
   const currentPage  = pageMap[location.pathname] ?? "dashboard";
-  const pendingCount = resellers.filter(r => r.status === "pending").length;
+  const pendingCount = resellers.filter((r: ResellerUser) => r.status === "pending").length;
+  const mobileDrawerOpen = isMobile && !collapsed;
 
   return (
     <div style={{ display: "flex", minHeight: "100vh", background: T.bg }}>
       <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+      {mobileDrawerOpen && <div className="sidebar-backdrop" onClick={() => setCollapsed(true)} />}
       <AdminSidebar
         page={currentPage}
         setPage={p => navigate(`/admin/${p}`)}
@@ -97,7 +104,7 @@ const AdminLayout = ({ children }: { children: ReactNode }) => {
       />
       <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
         <AdminTopbar page={currentPage} onToggle={() => setCollapsed(c => !c)} />
-        <main style={{ flex: 1, padding: "24px 28px", overflowY: "auto" }}>{children}</main>
+        <main style={{ flex: 1, padding: isMobile ? "16px" : "24px 28px", overflowY: "auto" }}>{children}</main>
       </div>
     </div>
   );
@@ -110,7 +117,11 @@ const ResellerLayout = ({ children }: { children: ReactNode }) => {
   const { resellerUser, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const isMobile = useIsMobile();
   const [collapsed, setCollapsed] = useState(false);
+
+  // Auto-collapse on mobile
+  useEffect(() => { if (isMobile) setCollapsed(true); }, [isMobile]);
 
   const pageMap: Record<string, ResellerPageId> = {
     "/reseller/dashboard":   "dashboard",
@@ -120,10 +131,12 @@ const ResellerLayout = ({ children }: { children: ReactNode }) => {
     "/reseller/wallet":      "wallet",
   };
   const currentPage = pageMap[location.pathname] ?? "dashboard";
+  const mobileDrawerOpen = isMobile && !collapsed;
 
   return (
     <div style={{ display: "flex", minHeight: "100vh", background: T.bg }}>
       <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+      {mobileDrawerOpen && <div className="sidebar-backdrop" onClick={() => setCollapsed(true)} />}
       <ResellerSidebar
         page={currentPage}
         setPage={p => navigate(`/reseller/${p}`)}
@@ -134,7 +147,7 @@ const ResellerLayout = ({ children }: { children: ReactNode }) => {
       />
       <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
         <ResellerTopbar page={currentPage} onToggle={() => setCollapsed(c => !c)} user={resellerUser!} />
-        <main style={{ flex: 1, padding: "24px 28px", overflowY: "auto" }}>{children}</main>
+        <main style={{ flex: 1, padding: isMobile ? "16px" : "24px 28px", overflowY: "auto" }}>{children}</main>
       </div>
     </div>
   );
@@ -166,7 +179,7 @@ const LoginPage = () => {
         navigate("/admin/dashboard");
         return;
       }
-      const reseller = resellers.find(r => r.email === email && r.password === pass);
+      const reseller = resellers.find((r: ResellerUser) => r.email === email && r.password === pass);
       if (!reseller) { setError("อีเมลหรือรหัสผ่านไม่ถูกต้อง (BR-18)"); return; }
       if (reseller.status === "approved") { loginReseller(reseller); navigate("/reseller/dashboard"); return; }
       if (reseller.status === "pending")  { setStatusMsg({ type: "warning", msg: "บัญชีรออนุมัติ — กรุณารอการติดต่อจาก Admin (BR-16)" }); return; }
@@ -177,7 +190,7 @@ const LoginPage = () => {
   return (
     <div style={{ minHeight: "100vh", background: T.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
       <div style={{ position: "fixed", inset: 0, backgroundImage: "linear-gradient(rgba(88,166,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(88,166,255,.04) 1px,transparent 1px)", backgroundSize: "40px 40px", pointerEvents: "none" }} />
-      <div style={{ width: 400, position: "relative", zIndex: 1 }}>
+      <div style={{ width: "100%", maxWidth: 400, position: "relative", zIndex: 1 }}>
         <div style={{ background: T.surface, borderRadius: 14, border: `1px solid ${T.border}`, boxShadow: "0 24px 64px rgba(0,0,0,.5)", overflow: "hidden" }}>
           <div style={{ height: 3, background: `linear-gradient(90deg,${T.accent},#bc8cff,transparent)` }} />
           <div style={{ padding: "32px 32px 28px" }}>
